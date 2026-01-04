@@ -1,12 +1,59 @@
-const mongoose = require("mongoose");
+const db = require("../config/db");
 
-const medicationSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  dosage: { type: String, required: true },
-  frequency: { type: String, enum: ["daily", "weekly", "monthly"], required: true },
-  times: [{ type: String, required: true }], // HH:mm
-  user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  weekDays: [{ type: String, enum: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] }], // weekly only
-});
+const Medication = {
+  create: async ({ name, dosage, frequency, times, user, weekDays }) => {
+    const conn = await db.getConnection();
+    try {
+      await conn.beginTransaction();
 
-module.exports = mongoose.model("Medication", medicationSchema);
+      const [res] = await conn.execute(
+        `INSERT INTO medications (name, dosage, frequency, user_id) VALUES (?, ?, ?, ?)`,
+        [name, dosage, frequency, user]
+      );
+      const medicationId = res.insertId;
+
+      for (const t of times) {
+        await conn.execute(
+          `INSERT INTO medication_times (medication_id, time) VALUES (?, ?)`,
+          [medicationId, t]
+        );
+      }
+
+      for (const d of (weekDays || [])) {
+        await conn.execute(
+          `INSERT INTO medication_weekdays (medication_id, day) VALUES (?, ?)`,
+          [medicationId, d]
+        );
+      }
+
+      await conn.commit();
+      return medicationId;
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  },
+
+  findByUser: async (userId) => {
+    const [rows] = await db.execute(
+      "SELECT * FROM medications WHERE user_id = ?",
+      [userId]
+    );
+    return rows;
+  },
+
+  findAll: async () => {
+    const [rows] = await db.execute("SELECT * FROM medications");
+    return rows;
+  },
+
+  deleteById: async (id) => {
+    await db.execute("DELETE FROM medications WHERE id = ?", [id]);
+  }
+};
+
+module.exports = Medication;
+
+

@@ -15,14 +15,15 @@ import { postDoctor } from "@/Api/doctorApi";
 const UploadDoctor = () => {
   const [name, setName] = useState("");
   const [specialist, setSpecialist] = useState("");
-  const [contact, setContact] = useState(""); 
+  const [contact, setContact] = useState("");
   const [schedule, setSchedule] = useState([
     { day: "", location: "", startTime: "", endTime: "", slots: "" },
   ]);
+  const [loading, setLoading] = useState(false);
 
   const handleScheduleChange = (index, field, value) => {
     const updated = [...schedule];
-    updated[index][field] = value;
+    updated[index] = { ...updated[index], [field]: value };
     setSchedule(updated);
   };
 
@@ -34,20 +35,37 @@ const UploadDoctor = () => {
   };
 
   const removeSchedule = (index) => {
+    if (schedule.length === 1) return;
     setSchedule(schedule.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const formData = { name, specialist, contact, schedule }; 
-    console.log(formData);
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    try {
-      await postDoctor(formData);
-    } catch (error) {
-      console.log(error);
-    }
+  const payload = {
+    name,
+    specialist,
+    contact,
+    schedule,
   };
+
+  try {
+    await postDoctor(payload);
+
+    // ✅ RESET FORM
+    setName("");
+    setSpecialist("");
+    setContact("");
+    setSchedule([
+      { day: "", location: "", startTime: "", endTime: "", slots: "" },
+    ]);
+
+    alert("Doctor added successfully");
+  } catch (error) {
+    console.error(error);
+    alert("Doctors failed to add");
+  }
+};
 
   return (
     <div className="flex justify-center items-start min-h-screen bg-gray-50 p-4">
@@ -57,23 +75,20 @@ const UploadDoctor = () => {
             Upload Doctor
           </CardTitle>
         </CardHeader>
+
         <CardContent>
           <form className="space-y-4" onSubmit={handleSubmit}>
-            {/* Doctor Name */}
             <div className="grid gap-2">
-              <Label htmlFor="name">Doctor Name</Label>
+              <Label>Doctor Name</Label>
               <Input
-                id="name"
-                type="text"
                 placeholder="Enter doctor's name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
 
-            {/* Specialist */}
             <div className="grid gap-2">
-              <Label htmlFor="specialist">Specialist</Label>
+              <Label>Specialist</Label>
               <Select value={specialist} onValueChange={setSpecialist}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select specialist" />
@@ -87,11 +102,9 @@ const UploadDoctor = () => {
               </Select>
             </div>
 
-            {/* Contact Number ✅ */}
             <div className="grid gap-2">
-              <Label htmlFor="contact">Contact Number</Label>
+              <Label>Contact Number</Label>
               <Input
-                id="contact"
                 type="tel"
                 placeholder="Enter doctor's contact number"
                 value={contact}
@@ -99,21 +112,18 @@ const UploadDoctor = () => {
               />
             </div>
 
-            {/* Schedule */}
             <div className="space-y-2">
-              <Label>Schedule (Day, Location, Time, Slots)</Label>
+              <Label>Schedule</Label>
               {schedule.map((s, index) => (
-                <div key={index} className="grid grid-cols-6 gap-2 items-end">
+                <div key={index} className="grid grid-cols-6 gap-2">
                   <Input
-                    type="text"
-                    placeholder="Day (e.g., Saturday)"
+                    placeholder="Day"
                     value={s.day}
                     onChange={(e) =>
                       handleScheduleChange(index, "day", e.target.value)
                     }
                   />
                   <Input
-                    type="text"
                     placeholder="Location"
                     value={s.location}
                     onChange={(e) =>
@@ -122,7 +132,6 @@ const UploadDoctor = () => {
                   />
                   <Input
                     type="time"
-                    placeholder="Start"
                     value={s.startTime}
                     onChange={(e) =>
                       handleScheduleChange(index, "startTime", e.target.value)
@@ -130,7 +139,6 @@ const UploadDoctor = () => {
                   />
                   <Input
                     type="time"
-                    placeholder="End"
                     value={s.endTime}
                     onChange={(e) =>
                       handleScheduleChange(index, "endTime", e.target.value)
@@ -158,8 +166,8 @@ const UploadDoctor = () => {
               </Button>
             </div>
 
-            <Button type="submit" className="w-full mt-4">
-              Save Doctor
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? "Saving..." : "Save Doctor"}
             </Button>
           </form>
         </CardContent>

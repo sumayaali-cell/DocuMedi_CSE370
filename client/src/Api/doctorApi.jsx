@@ -1,11 +1,14 @@
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: "http://localhost:8000/api/doctors", 
-    withCredentials: true,
-  });
+  baseURL: "http://localhost:8080/api/doctors",
+  withCredentials: true,
+});
+
+export const postDoctor = (data) => API.post("/post-doctor", data);
+
+export const getDoctor = () => API.get("/get-doctor");
 
 
-  export const postDoctor = (formData) =>API.post('/post-doctor',{formData})
-  export const getDoctor = () => API.get('/get-doctor')
+
   

@@ -1,16 +1,20 @@
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: "http://localhost:8000/api/files", 
-    withCredentials: true,
-  });
+  baseURL: "http://localhost:8080/api/files",
+  withCredentials: true,
+});
 
-
+// Upload file
 export const uploadFile = (formData) =>
   API.post("/upload-file", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
 
+// Get all files for a user
+export const getFiles = (userId) => API.get(`/get-files/${userId}`);
 
-  export const getFiles = (userId) =>API.get(`/get-files/${userId}`)
-  export const getSingleFile = (id) => API.get(`/get-single-file/${id}`)
+// Get single file by id
+export const getSingleFile = (id) => API.get(`/get-single-file/${id}`);
+
+

@@ -11,7 +11,7 @@ const Recomendation = () => {
     const fetchRecommendations = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:8000/api/personalized/get-recomendation/${userId}`
+          `http://localhost:8080/api/personalized/get-recomendation/${userId}`
         );
         setRecommendations(res.data.recommendations || []);
       } catch (err) {

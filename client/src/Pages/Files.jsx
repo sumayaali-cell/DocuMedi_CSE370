@@ -12,7 +12,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
-import { useNavigate } from "react-router-dom";
 
 const Files = () => {
   const { userId } = useContext(UserContext);
@@ -22,12 +21,10 @@ const Files = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const navigate = useNavigate();
-
   const fetchFiles = async () => {
     try {
       const response = await getFiles(userId);
-      setFiles(response.data); 
+      setFiles(response.data);
     } catch (error) {
       console.log(error);
     }
@@ -37,35 +34,26 @@ const Files = () => {
     fetchFiles();
   }, []);
 
-  const handleNavigate = (id) => {
-    navigate(`/details/${id}`);
+  const handleView = (file) => {
+    window.open(file.fileUrl, "_blank"); // PDF preview in a new tab
   };
 
   const filteredFiles = files.filter((file) => {
-    const fileDate = file.createdAt ? new Date(file.createdAt) : null;
-
+    const fileDate = file.created_at ? new Date(file.created_at) : null;
     const start = startDate ? new Date(startDate) : null;
     const end = endDate ? new Date(endDate) : null;
 
-    // Name & Category filter
-    const matchesName = file.name
-      .toLowerCase()
-      .includes(searchName.toLowerCase());
-    const matchesCategory = file.category
-      .toLowerCase()
-      .includes(searchCategory.toLowerCase());
+    const matchesName = file.name.toLowerCase().includes(searchName.toLowerCase());
+    const matchesCategory = file.category.toLowerCase().includes(searchCategory.toLowerCase());
 
-    // Date filter
     let matchesDate = true;
     if (fileDate) {
       if (start && !end) {
-        // Only start date → exactly that day
         matchesDate =
           fileDate.getFullYear() === start.getFullYear() &&
           fileDate.getMonth() === start.getMonth() &&
           fileDate.getDate() === start.getDate();
       } else if (start && end) {
-        // Range → include start and end
         matchesDate = fileDate >= start && fileDate <= end;
       }
     }
@@ -118,19 +106,16 @@ const Files = () => {
         <TableBody>
           {filteredFiles.length > 0 ? (
             filteredFiles.map((file) => (
-              <TableRow key={file._id}>
+              <TableRow key={file.id}>
                 <TableCell>{file.name}</TableCell>
                 <TableCell>{file.category}</TableCell>
                 <TableCell>
-                  {file.createdAt
-                    ? format(new Date(file.createdAt), "yyyy-MM-dd")
+                  {file.created_at
+                    ? format(new Date(file.created_at), "yyyy-MM-dd")
                     : "-"}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="outline"
-                    onClick={() => handleNavigate(file._id)}
-                  >
+                  <Button variant="outline" onClick={() => handleView(file)}>
                     View
                   </Button>
                 </TableCell>
@@ -150,3 +135,5 @@ const Files = () => {
 };
 
 export default Files;
+
+

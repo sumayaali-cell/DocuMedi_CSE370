@@ -1,33 +1,28 @@
-
-const documentModel = require("../models/documentModel");
+const Document = require("../models/documentModel");
+const path = require("path");
 
 exports.uploadFile = async (req, res) => {
   try {
-    const name = req.body?.name;
-    const category = req.body?.category;
-    const uploaded_by=req.body?.uploaded_by;
+    const { name, category, uploaded_by } = req.body;
     const file = req.file;
 
-    console.log("Received:", { name, category, file,uploaded_by });
+    if (!file) return res.status(400).json({ message: "File is required" });
+    if (!name || !category || !uploaded_by)
+      return res.status(400).json({ message: "Name, category, and uploaded_by are required" });
 
-    if (!file) {
-      return res.status(400).json({ message: "File is required" });
-    }
+    const fileUrl = `uploads/${file.filename}`; // relative path
 
-    if (!name || !category || !uploaded_by) {
-      return res.status(400).json({ message: "Name and category are required" });
-    }
-
-    const newDoc = await documentModel.create({
+    const docId = await Document.create({
       name,
       category,
-      fileUrl: file.path,
-      uploaded_by
+      fileUrl,
+      uploaded_by,
     });
 
     res.status(200).json({
       message: "File uploaded successfully",
-      data: newDoc,
+      docId,
+      fileUrl: `http://localhost:8080/${fileUrl}`, // full URL for frontend
     });
   } catch (error) {
     console.error("Upload failed:", error);
@@ -35,28 +30,35 @@ exports.uploadFile = async (req, res) => {
   }
 };
 
+exports.getFiles = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const files = await Document.findByUser(userId);
 
-exports.getFiles = async(req,res)=>{
-    try{
-        const {userId} = req.params;
+    const filesWithUrl = files.map((file) => ({
+      ...file,
+      fileUrl: `http://localhost:8080/${file.file_url}`, // full URL
+    }));
 
+    res.status(200).json(filesWithUrl);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json("Internal Server Error");
+  }
+};
 
-        const files = await documentModel.find({uploaded_by:userId})
-        res.status(200).json(files)
-    }catch(error){
-        res.status(500).json("Internal Server Error")
-    }
-}
+exports.getSingleFile = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const file = await Document.findById(id);
 
+    if (!file) return res.status(404).json({ message: "File not found" });
 
+    file.fileUrl = `http://localhost:8080/${file.file_url}`;
+    res.status(200).json(file);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json("Internal Server Error");
+  }
+};
 
-exports.getSingleFile = async(req,res) =>{
-    try{
-        const {id} = req.params;
-        console.log(id)
-        const response = await documentModel.findById(id)
-        res.status(200).json(response)
-    }catch(error){
-        res.status(500).json("Internal Server Error")
-    }
-}

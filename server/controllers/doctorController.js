@@ -1,45 +1,61 @@
-const Doctor = require('../models/doctorModel')
-
-
-
+const Doctor = require("../models/doctorModel");
 
 exports.saveDoctor = async (req, res) => {
   try {
-    const { formData } = req.body; 
-    console.log("Received Data:", formData);
+    const { name, specialist, contact, schedule } = req.body;
 
-    const { name, specialist, contact, schedule } = formData; 
-
-    
-    if (!name || !specialist || !schedule || !schedule.length) {
-      return res.status(400).json({ message: "All fields are required" });
+    if (!name || !specialist || !contact) {
+      return res.status(400).json({ success: false, message: "Missing doctor fields" });
     }
 
-    
-    const newDoctor = await Doctor.create({
-      name,
-      specialist,
-      contact,
-      schedule,
-    });
+    const doctorId = await Doctor.create({ name, specialist, contact });
+
+    if (Array.isArray(schedule) && schedule.length > 0) {
+      const normalizedSchedule = schedule.map((s) => ({
+        day: s.day,
+        location: s.location,
+        start_time: s.startTime,
+        end_time: s.endTime,
+        slots: s.slots,
+      }));
+
+      await Doctor.addSchedule(doctorId, normalizedSchedule);
+    }
 
     res.status(201).json({
-      message: "Doctor data saved successfully",
-      doctor: newDoctor,
+      success: true,
+      message: "Doctor added successfully",
+    });
+  } catch (error) {
+    console.error("ADD DOCTOR ERROR:", error);
+    res.status(500).json({
+      success: false,
+      message: "Doctors failed to add",
+    });
+  }
+};
+
+exports.getDoctors = async (req, res) => {
+  try {
+    const doctors = await Doctor.findAllWithSchedule();
+    res.status(200).json({
+      success: true,
+      data: doctors,
+      message: "Doctors fetched successfully",
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Error saving doctor data", error: error.message });
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch doctors",
+    });
   }
 };
 
 
-exports.getDoctors = async(req,res) =>{
-    try{
-        const data = await Doctor.find();
-        res.status(200).json(data)
-    }catch(error){
-        res.status(500).json("Internal Server Error")
-    }
-}
+
+
+
+
+
 
